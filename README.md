@@ -4,7 +4,7 @@ Plataforma web voltada para cálculos, gestão de recursos e ferramentas de apoi
 
 ## Arquitetura
 
-O backend é estruturado em uma arquitetura de microserviços separados por domínio de negócio, centralizados atrás de um API Gateway (Nginx) e orquestrados via Docker Compose.
+O backend é estruturado em uma arquitetura de microserviços separados por domínio de negócio, centralizados atrás de um API Gateway (Nginx) e orquestrados via Docker Compose. Cada microserviço segue a organização em camadas (`routes`, `controllers`, `services`, `repositories` e `models`) com banco de dados isolado.
 
 | Serviço | Domínio | Status |
 | :--- | :--- | :--- |
@@ -16,8 +16,10 @@ O backend é estruturado em uma arquitetura de microserviços separados por dom�
 
 - **Runtime e Linguagem:** Node.js 20, TypeScript
 - **Framework HTTP:** Express
+- **ORM e Driver de Banco:** Sequelize 6, mysql2
+- **Segurança:** bcryptjs (hash de senhas)
 - **API Gateway:** Nginx
-- **Banco de Dados:** PostgreSQL 16
+- **Banco de Dados:** MySQL 8
 - **Infraestrutura:** Docker e Docker Compose
 
 ## Estrutura do Projeto
@@ -27,6 +29,20 @@ kings-printer/
 ├── backend/
 │   ├── iam-service/
 │   │   ├── src/
+│   │   │   ├── config/
+│   │   │   │   └── database.ts
+│   │   │   ├── controllers/
+│   │   │   │   └── usuario.controller.ts
+│   │   │   ├── models/
+│   │   │   │   └── usuario.model.ts
+│   │   │   ├── repositories/
+│   │   │   │   └── usuario.repository.ts
+│   │   │   ├── routes/
+│   │   │   │   └── usuario.routes.ts
+│   │   │   ├── services/
+│   │   │   │   └── usuario.service.ts
+│   │   │   ├── app.ts
+│   │   │   └── server.ts
 │   │   ├── .dockerignore
 │   │   ├── Dockerfile
 │   │   ├── package.json
@@ -56,6 +72,7 @@ cd kings-printer/backend
 2. Crie o arquivo `.env` dentro da pasta `backend/` com base nas variáveis abaixo:
 
 ```env
+DB_ROOT_PASSWORD=root123
 DB_USER=admin
 DB_PASSWORD=admin123
 IAM_DB_NAME=iam_db
@@ -80,6 +97,12 @@ Para encerrar os containers:
 docker compose down
 ```
 
+Para encerrar e limpar os volumes do banco em desenvolvimento:
+
+```bash
+docker compose down -v
+```
+
 ## Endpoints Disponíveis
 
 Todas as requisições passam pelo API Gateway em `http://localhost:8080`.
@@ -89,17 +112,25 @@ Todas as requisições passam pelo API Gateway em `http://localhost:8080`.
 | Método | Rota | Descrição |
 | :--- | :--- | :--- |
 | `GET` | `/api/iam/health` | Verifica o status de execução do serviço |
+| `POST` | `/api/iam/usuarios` | Cadastra um novo usuário com senha criptografada |
+| `GET` | `/api/iam/usuarios` | Lista os usuários cadastrados (sem expor o hash de senha) |
 
-Exemplo de verificação:
+Exemplo de cadastro (`POST /api/iam/usuarios`):
 
-```bash
-curl http://localhost:8080/api/iam/health
+```json
+{
+  "nome": "Joao",
+  "email": "joao@kingsprinter.com",
+  "senha": "senha123"
+}
 ```
 
 ## Roadmap
 
-- [x] Ambientação inicial com Docker, PostgreSQL e Nginx Gateway
-- [ ] Implementação de cadastro, login e JWT no `iam-service`
+- [x] Ambientação inicial com Docker, MySQL 8 e Nginx Gateway
+- [x] Estrutura em camadas com Sequelize e cadastro/listagem de usuários no `iam-service`
+- [ ] Implementação de login, emissão de JWT e middleware de autenticação no `iam-service`
+- [ ] Configuração de migrations com `sequelize-cli` e documentação Swagger
 - [ ] Criação do `catalog-service` (impressoras e materiais)
 - [ ] Criação do `pricing-service` (cálculos e orçamentos)
 - [ ] Desenvolvimento da interface em `frontend/`
