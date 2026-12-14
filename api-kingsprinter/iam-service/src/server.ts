@@ -1,20 +1,20 @@
-import express from 'express';
-import cors from 'cors';
+import app from './app';
+import { sequelize } from './config/database';
+import './models/usuario.model';
 
-const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 
-app.use(cors());
-app.use(express.json());
+async function iniciar() {
+  try {
+    await sequelize.authenticate();
+    await sequelize.sync();
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`iam-service rodando na porta ${PORT}`);
+    });
+  } catch (erro) {
+    console.error('Falha ao conectar/sincronizar com o MySQL:', erro);
+    process.exit(1);
+  }
+}
 
-app.get('/health', (_req, res) => {
-  res.json({
-    service: 'iam-service',
-    status: 'ok',
-    timestamp: new Date().toISOString(),
-  });
-});
-
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`iam-service rodando na porta ${PORT}`);
-});
+iniciar();
