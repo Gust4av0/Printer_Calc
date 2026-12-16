@@ -1,3 +1,4 @@
+
 services:
   nginx:
     image: nginx:alpine
@@ -9,6 +10,7 @@ services:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - iam-service
+      - catalog-service
     networks:
       - p3d_net
 
@@ -54,8 +56,25 @@ services:
     networks:
       - p3d_net
 
-  # catalog-service: ... (porta interna 3002)
-  # pricing-service: ... (porta interna 3003)
+  catalog-service:
+    build:
+      context: ./catalog-service
+      dockerfile: Dockerfile
+    container_name: p3d_catalog_service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: 3002
+      DB_HOST: mysql
+      DB_PORT: 3306
+    volumes:
+      - ./catalog-service/src:/app/src
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - p3d_net
 
 volumes:
   mysql_data:
