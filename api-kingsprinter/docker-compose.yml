@@ -11,6 +11,7 @@ services:
     depends_on:
       - iam-service
       - catalog-service
+      - customer-service
     networks:
       - p3d_net
 
@@ -70,6 +71,27 @@ services:
       DB_PORT: 3306
     volumes:
       - ./catalog-service/src:/app/src
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - p3d_net
+
+  customer-service:
+    build:
+      context: ./customer-service
+      dockerfile: Dockerfile
+    container_name: p3d_customer_service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: 3003
+      DB_HOST: mysql
+      DB_PORT: 3306
+      CUSTOMER_DB_NAME: customer_db
+    volumes:
+      - ./customer-service/src:/app/src
     depends_on:
       mysql:
         condition: service_healthy
